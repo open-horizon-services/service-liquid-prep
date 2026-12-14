@@ -1,5 +1,7 @@
 # Service Liquid Prep
 
+![license](https://img.shields.io/github/license/open-horizon-services/service-liquid-prep) ![architecture](https://img.shields.io/badge/architecture-amd64,_arm,_arm64-green) ![Contributors](https://img.shields.io/github/contributors/open-horizon-services/service-liquid-prep.svg)
+
 [![License: Apache 2](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 
 Service Liquid Prep is an Open Horizon integration project for the [Liquid Prep App](https://liquid-prep-app.s3-web.us-east.cloud-object-storage.appdomain.cloud/), a Progressive Web App (PWA) that provides water advice for selected crops based on weather, crop, and soil moisture data.
@@ -36,21 +38,30 @@ To use Service Liquid Prep, you will need:
 1. Clone the Service Liquid Prep repository:
 
 ```bash
-git clone https://github.com/your-org/service-liquid-prep.git
+git clone https://github.com/open-horizon-services/service-liquid-prep.git
 cd service-liquid-prep
-``` 
-
-2. Install dependencies: 
-
-```bash
-npm install
 ```
 
-3. Build the Docker image for the Service Liquid Prep: 
+2. Check prerequisites and view the available build targets:
 
 ```bash
-docker build -t service-liquid-prep
+make check
+make help
 ```
+
+The Node.js application lives in `liquid-prep/liquid-prep-express/` (there is
+no `package.json` at the repository root), and its Dockerfiles are
+`liquid-prep/liquid-prep-express/Dockerfile-<arch>`.
+
+3. Build the Docker image for the Service Liquid Prep:
+
+```bash
+make build
+```
+
+This builds `playbox21/liquid-prep-express_<arch>:1.0.9` for your machine's
+architecture (`ARCH=amd64|arm|arm64` to override). Use `make run` to start it
+on port 3003, `make test` for the static checks, and `make clean` to remove it.
 
 4. Set up the Open Horizon environment: 
 
@@ -58,9 +69,13 @@ docker build -t service-liquid-prep
 
 5. Deploy the Service Liquid Prep Docker container using Open Horizon:
 
-```bash 
-hzn exchange service publish -f service-liquid-prep.service.definition.json
-hzn exchange pattern publish -f service-liquid-prep.pattern.json
+There is no `horizon/` service definition in this repository yet, so
+publishing is not wired up. `make publish` says so explicitly instead of
+calling `hzn` with a missing file. Once a service definition and pattern are
+added under `horizon/`, publish with:
+
+```bash
+make publish
 hzn register --pattern <your-org>/service-liquid-prep-pattern
 ```
 
