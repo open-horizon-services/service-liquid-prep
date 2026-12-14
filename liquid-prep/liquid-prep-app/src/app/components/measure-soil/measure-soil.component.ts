@@ -135,21 +135,36 @@ export class MeasureSoilComponent implements OnInit, AfterViewInit {
       let jsonStr = JSON.stringify(data);
       console.log(jsonStr);
       let payload = this.str2ab(jsonStr);
+      let gattServer: any = null;
       await (window.navigator as any).bluetooth
         .requestDevice({
           filters: [
             {
               services: [serviceUUID],
-              //namePrefix: "ESP32"
             },
           ],
           optionalServices: [serviceUUID], // Required to access service later.
         })
         .then((device) => {
+          // Track fresh advertisements where supported so a renamed device
+          // reports its new name instead of the cached one (issue #56).
+          if (device.watchAdvertisements) {
+            device
+              .watchAdvertisements()
+              .then(() => {
+                device.addEventListener('advertisementreceived', (e: any) => {
+                  console.log(
+                    `Advertisement from ${e.device && e.device.name ? e.device.name : device.name}`
+                  );
+                });
+              })
+              .catch(() => {});
+          }
           // Attempts to connect to remote GATT Server.
           return device.gatt.connect();
         })
         .then((server) => {
+          gattServer = server;
           // Getting Service defined in the BLE server
           return server.getPrimaryService(serviceUUID);
         })
@@ -159,6 +174,18 @@ export class MeasureSoilComponent implements OnInit, AfterViewInit {
         })
         .then((characteristic) => {
           return characteristic.writeValue(payload);
+        })
+        .then(() => {
+          if (data && data.type === 'NAME' && gattServer) {
+            // The device was just renamed: disconnect so the next
+            // requestDevice() scan re-reads the (new) advertisement
+            // instead of showing the name cached by the browser.
+            // The firmware must also restart advertising with the new
+            // name (setDeviceName + advertising restart, persisted in
+            // NVS) — that code lives in the LiquidPrep-Hardware repo.
+            console.log('Renamed sensor; disconnecting GATT so the new name is re-scanned.');
+            gattServer.disconnect();
+          }
         })
         .catch((error) => {
           console.error(error);
@@ -234,27 +261,17 @@ export class MeasureSoilComponent implements OnInit, AfterViewInit {
     }
   }
   public async connectBluetooth() {
-    // Vendor code to filter only for Arduino or similar micro-controllers
-    const filter = {
-      usbVendorId: 0x2341,
-      esp32: 0x1234,
-      sample2: 0x12345678,
-      device: 0x40080698, // Arduino UNO
-      esp32test: 0x400806a8,
-    };
-
     let sensorMoisturePercantage: number;
-    /**
-     * The bluetoothName value is defined in the ESP32 BLE server sketch file.
-     * The value should match to exactly to what is defined in the BLE server sketch file.
-     * Otherwise the App won't be able to identify the BLE device.
-     */
-    const bluetoothName = 'ESP32-LiquidPrep';
-
     /**
      * The serviceUUID and characteristicUUID are the values defined in the ESP32 BLE server sketch file.
      * These values should match to exactly to what is defined in the BLE server sketch file.
      * Otherwise the App won't be able to identify the BLE device.
+     *
+     * Filter by service UUID only (as heyBluetooth() already does), NOT by
+     * name prefix: the device name is user-renamable (ble_name flow), and a
+     * renamed sensor whose name no longer starts with "ESP32" would never
+     * appear in the chooser (issue #56). The previous `bluetoothName` /
+     * `namePrefix: 'ESP32'` constants had exactly that failure mode.
      */
     const serviceUUID = '4fafc201-1fb5-459e-8fcc-c5c9c331914b';
     const characteristicUUID = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
@@ -264,7 +281,7 @@ export class MeasureSoilComponent implements OnInit, AfterViewInit {
         .requestDevice({
           filters: [
             {
-              namePrefix: 'ESP32',
+              services: [serviceUUID],
             },
           ],
           optionalServices: [serviceUUID], // Required to access service later.
