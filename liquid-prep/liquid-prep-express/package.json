@@ -13,7 +13,8 @@
     "build:image:arm64": "docker build -t playbox21/liquid-prep-express_arm64:$npm_package_version --no-cache -f Dockerfile-arm64 .",
     "build:image:arm": "docker build --platform linux/arm -t playbox21/liquid-prep-express_arm:$npm_package_version --no-cache -f Dockerfile-arm .",
     "build:image:amd64": "docker build --platform linux/amd64 -t playbox21/liquid-prep-express_amd64:$npm_package_version --no-cache -f Dockerfile-amd64 .",
-    "test": "echo \"Error: no test specified\" && exit 1"
+        "gen-cert": "bash scripts/gen-self-signed-cert.sh",
+        "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {
     "type": "git",

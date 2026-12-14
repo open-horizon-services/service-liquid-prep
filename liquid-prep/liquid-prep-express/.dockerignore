@@ -1,1 +1,9 @@
 node_modules
+# Never bake private keys/certs into the image; mount them at runtime
+# (TLS_KEY_PATH / TLS_CERT_PATH, see scripts/gen-self-signed-cert.sh).
+*.key
+*.crt
+*.cert
+*.pem
+star_liquid-prep_org.*
+lp-server.*

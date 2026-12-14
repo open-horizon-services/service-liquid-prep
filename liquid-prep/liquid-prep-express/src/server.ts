@@ -1,8 +1,9 @@
 import cors from 'cors';
 import express from 'express';
 import fileUpload from 'express-fileupload';
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import * as http from 'https';
+import * as plainHttp from 'http';
 import { util } from 'liquid-prep-lib';
 import path from 'path';
 
@@ -131,10 +132,24 @@ export class Server {
       })  
     });
 
-    const server = http.createServer({
-      key: readFileSync('star_liquid-prep_org.key'),
-      cert: readFileSync('star_liquid-prep_org.crt') 
-    }, app);
+    // TLS key/cert are generated locally (never committed):
+    //   ./scripts/gen-self-signed-cert.sh   (or: npm run gen-cert)
+    // Override locations with TLS_KEY_PATH / TLS_CERT_PATH (e.g. when the
+    // certs are mounted into the container at runtime).
+    const keyPath = process.env.TLS_KEY_PATH || 'star_liquid-prep_org.key';
+    const certPath = process.env.TLS_CERT_PATH || 'star_liquid-prep_org.crt';
+    let server;
+    if (existsSync(keyPath) && existsSync(certPath)) {
+      server = http.createServer({
+        key: readFileSync(keyPath),
+        cert: readFileSync(certPath)
+      }, app);
+    } else {
+      console.warn(`TLS key/cert not found (${keyPath}, ${certPath}). ` +
+        'Run scripts/gen-self-signed-cert.sh to generate a self-signed pair. ' +
+        'Falling back to plain HTTP (local development only).');
+      server = plainHttp.createServer(app);
+    }
     this.utils = new Utils(server, this.port);
   }
   setInteractive = () => {
