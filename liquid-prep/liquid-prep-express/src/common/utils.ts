@@ -177,9 +177,32 @@ export class Utils {
     // Creating a new websocket server
     const wss = new WebSocket.Server({server: this.server})
     
+    // Heartbeat: ping every client periodically and terminate ones that
+    // stop answering. Without this, half-open connections (e.g. a browser
+    // that was closed/lost network) linger forever in wss.clients and the
+    // broadcast below keeps trying to write to them. Standard ws clients
+    // (browsers, the ws library, Arduino WebSockets) answer ping frames
+    // with pong automatically at the protocol level.
+    type HeartbeatSocket = WebSocket & { isAlive?: boolean };
+    const heartbeat = setInterval(() => {
+      wss.clients.forEach((client) => {
+        const sock = client as HeartbeatSocket;
+        if (sock.isAlive === false) {
+          sock.terminate();
+          return;
+        }
+        sock.isAlive = false;
+        try { sock.ping(); } catch(e) { console.log('ws ping failed', e) }
+      });
+    }, 30000);
+    wss.on("close", () => clearInterval(heartbeat));
+
     // Creating connection using websocket
     wss.on("connection", ws => {
       console.log("new client connected", ws._socket.remoteAddress);
+      const sock = ws as HeartbeatSocket;
+      sock.isAlive = true;
+      ws.on("pong", () => { sock.isAlive = true; });
       // sending message
       ws.on("message", data => {
         console.log(`Client has sent us: ${data}\n`)
@@ -224,11 +247,13 @@ export class Utils {
             if(input.from == Task.WEB_REQUEST_RESULT) {
               console.log('web request', input.from)
               wss.clients.forEach((client) => {
-                if(client != ws && client.readyState) {
+                // readyState is OPEN (1) only when sendable; a plain
+                // truthiness check also matches CLOSING (2).
+                if(client != ws && client.readyState === WebSocket.OPEN) {
                   console.log(jsonStr)
                   client.send(jsonStr)
                 }
-              })  
+              })
             }
           }
         } catch(e) {
@@ -240,9 +265,10 @@ export class Utils {
         console.log("the client has disconnected");
       });
       // handling client connection error
-      ws.onerror = function () {
+      // (ws is an EventEmitter: errors arrive via 'error', not onerror)
+      ws.on("error", () => {
         console.log("Some Error occurred")
-      }
+      });
     });
     require('dns').lookup(require('os').hostname(), (err, add, fam) => {
       console.log(`The WebSocket server is running on ${add}:${this.port}`);
