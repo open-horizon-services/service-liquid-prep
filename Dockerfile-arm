@@ -1,4 +1,4 @@
-FROM alpine:3.10
+FROM alpine:latest
 RUN apk add --no-cache  --update nodejs-current npm curl bash procps tzdata
 RUN node --version
 RUN npm --version
@@ -7,7 +7,8 @@ ENV TZ="America/New_York"
 
 WORKDIR /server
 
-COPY . /server
+# Build from the repo root:  docker build -f Dockerfile-arm .
+COPY liquid-prep/liquid-prep-express /server
 
 RUN npm install -g npm
 RUN npm install

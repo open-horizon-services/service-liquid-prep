@@ -1,0 +1,8 @@
+.git
+**/node_modules
+# Private keys/certs must never be baked into an image (see issue #28);
+# mount them at runtime via TLS_KEY_PATH / TLS_CERT_PATH instead.
+*.key
+*.crt
+*.cert
+*.pem

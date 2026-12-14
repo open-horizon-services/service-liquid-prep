@@ -8,7 +8,11 @@ ENV TZ="America/New_York"
 
 WORKDIR /server
 
-COPY . /server
+# Build from the repo root:  docker build -f Dockerfile-amd64 .
+# (The Node app, its package.json and tsconfig live in the subdir below;
+#  the previous "COPY . /server" put the repo root in /server, where
+#  there is no package.json, so `npm install` failed.)
+COPY liquid-prep/liquid-prep-express /server
 
 RUN npm install -g npm
 RUN npm install
