@@ -140,3 +140,20 @@ HZN_MGMT_HUB_CERT_PATH=
   ```
   127.0.0.1 local.liquid-prep.org
   ```
+
+- ## HTTPS / self-signed cert (express server)
+
+The express server (`liquid-prep-express/src/server.ts`) serves HTTPS when a
+key/cert pair is present, defaulting to `star_liquid-prep_org.key` /
+`star_liquid-prep_org.crt` in its working directory (override with
+`TLS_KEY_PATH` / `TLS_CERT_PATH`). Generate a self-signed pair locally with:
+
+```
+cd liquid-prep/liquid-prep-express
+npm run gen-cert        # wraps scripts/gen-self-signed-cert.sh (needs openssl)
+```
+
+The generated files are git-ignored and excluded from the Docker image
+(`.dockerignore`); mount them into the container at runtime instead of
+committing or baking them in. Without them the server warns and falls back
+to plain HTTP for local development only.
