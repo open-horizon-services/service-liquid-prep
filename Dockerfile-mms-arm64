@@ -4,7 +4,8 @@ RUN apk --no-cache --update add jq curl bash nodejs-current npm procps
 
 WORKDIR /server
 
-COPY mms-docker /server/
+# Build from the repo root:  docker build -f Dockerfile-mms-arm64 .
+COPY liquid-prep/liquid-prep-express/mms-docker /server/
 
 RUN npm install -g npm
 RUN npm install

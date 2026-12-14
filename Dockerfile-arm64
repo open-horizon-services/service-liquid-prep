@@ -1,16 +1,17 @@
 FROM arm64v8/node:16.3.0
 
-RUN apk add --no-cache  --update nodejs-current npm curl bash procps tzdata
+# NOTE: this base image is Debian-based, so use apt-get only.
+# (The previous "RUN apk add ..." line failed here: there is no apk on Debian.)
+RUN apt-get update -y && apt-get install -y apt-utils tzdata fswebcam ffmpeg mpg123 vim
 RUN node --version
 RUN npm --version
 
 ENV TZ="America/New_York"
 
-RUN apt-get update -y && apt-get install -y apt-utils tzdata && apt-get install fswebcam ffmpeg -y && apt-get install mpg123 -y && apt-get install vim -y
-
 WORKDIR /server
 
-COPY . /server
+# Build from the repo root:  docker build -f Dockerfile-arm64 .
+COPY liquid-prep/liquid-prep-express /server
 
 RUN npm install -g npm
 RUN npm install

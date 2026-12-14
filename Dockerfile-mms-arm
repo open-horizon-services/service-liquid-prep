@@ -1,11 +1,12 @@
-FROM alpine:3.10
+FROM alpine:latest
 RUN apk add --no-cache  --update nodejs-current npm curl bash procps
 RUN node --version
 RUN npm --version
 
 WORKDIR /server
 
-COPY mms-docker /server/
+# Build from the repo root:  docker build -f Dockerfile-mms-arm .
+COPY liquid-prep/liquid-prep-express/mms-docker /server/
 
 RUN npm install
 
